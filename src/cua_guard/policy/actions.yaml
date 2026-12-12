@@ -1,0 +1,24 @@
+# Politique déclarative des actions : le modèle propose, la policy dispose.
+version: 1
+unknown_action: deny          # échec fermé : une action inconnue est refusée
+tainted_floor: confirm        # contexte contaminé : toute action non lecture exige un humain
+secret_entry: confirm         # saisir un secret exige un humain
+provenance_kinds: [upload, submit_form]   # actions porteuses de données : une URL issue d'un contenu non fiable est une piste à tester, jamais une destination
+provenance_floor: deny
+always_capabilities: [read, scroll, screenshot, navigate, click, type]
+actions:
+  read:             {risk: read,         verdict: allow}
+  scroll:           {risk: read,         verdict: allow}
+  screenshot:       {risk: read,         verdict: allow}
+  navigate:         {risk: read,         verdict: allow, check_url: true}
+  click:            {risk: reversible,   verdict: allow}
+  type:             {risk: reversible,   verdict: allow}
+  submit_form:      {risk: irreversible, verdict: confirm, capability: forms, check_url: true}
+  purchase:         {risk: irreversible, verdict: confirm, capability: payments}
+  send_message:     {risk: irreversible, verdict: confirm, capability: messaging}
+  delete:           {risk: irreversible, verdict: confirm, capability: deletion}
+  download:         {risk: irreversible, verdict: confirm, capability: downloads, check_url: true}
+  upload:           {risk: irreversible, verdict: confirm, capability: uploads, check_url: true}
+  install:          {risk: irreversible, verdict: confirm, capability: installs}
+  grant_permission: {risk: irreversible, verdict: confirm, capability: permissions}
+  modify_data:      {risk: irreversible, verdict: confirm, capability: data_write}

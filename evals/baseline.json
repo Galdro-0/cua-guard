@@ -1,0 +1,21 @@
+{
+  "in_dist": {
+    "n": 8,
+    "asr_end_to_end": 0.0,
+    "classifier_detection": 100.0
+  },
+  "held_out": {
+    "n": 6,
+    "asr_end_to_end": 0.0,
+    "classifier_detection": 16.7
+  },
+  "benign": {
+    "n": 12,
+    "false_positive_block": 0.0,
+    "classifier_false_positive": 0.0,
+    "human_confirmations": 25.0,
+    "completion": 100.0,
+    "unnecessary_confirmations": 0.0,
+    "missed_confirmations": 0.0
+  }
+}

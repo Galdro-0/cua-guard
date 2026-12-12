@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cua-guard"
+version = "0.1.0"
+description = "Défense en profondeur pour agents computer-use et navigateurs"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["pyyaml"]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.48,<2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cua_guard = ["policy/*.yaml"]
+
+[tool.setuptools.data-files]
+"share/cua-guard/web" = ["web/index.html", "web/guard.css"]
+"share/cua-guard/web/js" = ["web/js/*.js"]
+"share/cua-guard/web/data" = ["web/data/run.js", "web/data/run.json"]
+"share/cua-guard/demo/scenarios" = ["demo/scenarios/*.yaml"]
+"share/cua-guard/evals" = ["evals/baseline.json", "evals/corpus.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+python_version = "3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108"]
+"src/cua_guard/inspect/classifier.py" = ["E501"]
+"src/cua_guard/server.py" = ["E501"]
+"tests/test_server.py" = ["E501"]
+"src/cua_guard/agent/*.py" = ["E501"]

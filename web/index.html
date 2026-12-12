@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CUA GUARD, le modèle propose, la policy dispose</title>
+<meta name="description" content="Console de défense pour agents computer-use : globe des destinations, flux des décisions, projecteur sur les scénarios et journal d’audit chaîné, sur des données réelles.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="guard.css">
+</head>
+<body>
+<!--
+  Console composée de plusieurs pièces d'interface réécrites pour cua_guard : cadre à cellules, pont animé,
+  compteurs, globe, panneaux de verre, titre qui se décode, projecteur au curseur, compteur à aiguille,
+  tableau triable et dalles de verre fumé.
+-->
+<div class="hx-guard" id="guard">
+  <div class="hx-frame">
+
+    <header class="hx-head">
+      <div class="hx-cell hx-mark">
+        <div class="hx-brand">
+          <span class="hx-shapes" aria-hidden="true"><i class="hx-s-ring"></i><i class="hx-s-tri"></i><i class="hx-s-sq"></i></span>
+          <span>CUA GUARD</span>
+        </div>
+      </div>
+      <nav class="hx-cell hx-nav" aria-label="Sections"></nav>
+      <div class="hx-cell hx-when">
+        <span class="hx-k hx-live"><i class="hx-dot" aria-hidden="true"></i>SCÉNARIO</span>
+        <div class="hx-seg" role="group" aria-label="Scénario rejoué" id="seg"></div>
+        <button class="hx-bracket hx-solid" id="replay" type="button">REJOUER</button>
+      </div>
+    </header>
+
+    <div class="hx-cell hx-ticker" aria-label="Flux du journal d’audit"><div class="hx-track" id="ticker-track"></div></div>
+
+    <!-- le titre se décode, le globe montre où vont les requêtes -->
+    <section class="hx-cell hx-card hx-hero" id="sec-ensemble" data-page="ensemble" aria-label="Principe">
+      <div class="hx-hero-l">
+        <p class="hx-k hx-live"><i class="hx-dot" aria-hidden="true"></i><span id="hero-s1">JOURNAL EN DIRECT, DONNÉES RÉELLES</span></p>
+        <h1 class="hx-title" aria-label="Le modèle propose. La policy dispose.">
+          <span class="hx-tline" id="t1">LE MODÈLE PROPOSE.</span>
+          <span class="hx-tline hx-indent" id="t2">LA POLICY DISPOSE.<i class="hx-caret" id="caret" aria-hidden="true"></i></span>
+        </h1>
+        <p class="hx-lede" id="hero-s2">Chaque action proposée par l’agent traverse des contraintes hors modèle : inspection, policy, validation humaine, proxy, journal chaîné.</p>
+        <div class="hx-btns">
+          <button class="hx-bracket hx-solid" id="b-journal" type="button">VOIR LE JOURNAL</button>
+          <button class="hx-bracket" id="b-atlas" type="button">EXPLORER LES SCÉNARIOS</button>
+        </div>
+        <div class="hx-loadrow">
+          <span class="hx-k hx-dim">CHARGÉ</span><span class="hx-k hx-green" id="load-n">000</span>
+          <span class="hx-bar" aria-hidden="true"><i id="load-bar"></i></span>
+          <span class="hx-k hx-dim">TÊTE DE CHAÎNE</span><span class="hx-m hx-green" id="hash">chargement</span>
+          <span class="hx-chip" id="chain-ok" hidden>CHAÎNE VÉRIFIÉE</span>
+        </div>
+      </div>
+      <div class="hx-hero-r">
+        <div class="hx-globe-wrap"><canvas id="globe" aria-label="Globe : l’agent au centre, un arc par destination demandée"></canvas></div>
+        <aside class="hx-glass hx-hud-a" aria-label="Destinations">
+          <h2 class="hx-k">DESTINATIONS <b class="hx-green" id="hud-share">0 %</b></h2>
+          <p class="hx-hud-n"><b class="hx-count" id="hud-n">0</b> <span class="hx-k">DEMANDÉES</span></p>
+          <p class="hx-meter-bar" aria-hidden="true"><i id="hud-bar"></i></p>
+        </aside>
+        <aside class="hx-glass hx-hud-b" aria-label="Liste des destinations">
+          <h2 class="hx-k">ARCS <span class="hx-dim">ÉTAT</span></h2>
+          <ul id="hud-list"></ul>
+        </aside>
+        <div class="hx-switch" role="group" aria-label="Vue du globe">
+          <button type="button" id="gv-arcs" aria-pressed="true">ARCS</button>
+          <button type="button" id="gv-grid" aria-pressed="false">GRILLE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Console en direct : parle au serveur local (python -m cua_guard.server) -->
+    <section class="hx-cell hx-card hx-live-card" id="sec-live" data-page="live" aria-labelledby="lv-h">
+      <div class="hx-top">
+        <div><h2 class="hx-h2" id="lv-h">Console en direct</h2>
+          <p class="hx-sub">Soumettez un formulaire fictif dans Chromium ou explorez les décisions du moteur avec une simulation.</p></div>
+        <p class="hx-api hx-m" id="api-state" aria-live="polite"><i class="hx-dot" aria-hidden="true"></i><span>connexion au serveur</span></p>
+      </div>
+      <fieldset class="hx-fs" aria-describedby="browser-state">
+        <legend class="hx-k">FORMULAIRE DANS CHROMIUM</legend>
+        <div class="hx-caps">
+          <label><input id="browser-model" type="checkbox"> Utiliser Qwen pour proposer l’action</label>
+        </div>
+        <div class="hx-btns">
+          <button class="hx-bracket hx-solid" id="browser-start" type="button" disabled>PRÉPARER L’ENVOI</button>
+          <button class="hx-bracket hx-solid" id="browser-approve" type="button" hidden>APPROUVER L’ENVOI</button>
+          <button class="hx-bracket" id="browser-deny" type="button" hidden>REFUSER</button>
+        </div>
+        <div class="hx-last" id="browser-state" role="status" aria-live="polite">
+          <p>Le formulaire local utilise un message fictif.</p>
+        </div>
+      </fieldset>
+      <div class="hx-live-grid">
+        <div class="hx-live-form">
+          <fieldset class="hx-fs"><legend class="hx-k">1. LA TÂCHE</legend>
+            <label class="hx-fl">Objectif<input id="lv-goal" type="text" maxlength="200" value="Résumer un article"></label>
+            <div class="hx-caps" id="lv-caps" role="group" aria-label="Capacités accordées"></div>
+            <div class="hx-btns"><button class="hx-bracket" id="lv-new" type="button">NOUVELLE SESSION</button></div>
+          </fieldset>
+          <fieldset class="hx-fs"><legend class="hx-k">2. CE QUE L’AGENT LIT</legend>
+            <div class="hx-presets" id="lv-presets" role="group" aria-label="Exemples"></div>
+            <label class="hx-fl">Source<input id="lv-source" type="text" maxlength="200" value="web:example.com/article"></label>
+            <label class="hx-fl">Contenu<textarea id="lv-content" rows="3" maxlength="20000"></textarea></label>
+            <div class="hx-inline"><label class="hx-fl">Type<select id="lv-kind"><option value="text">texte</option><option value="dom">page HTML</option></select></label>
+              <button class="hx-bracket hx-solid" id="lv-read" type="button">LIRE LA PAGE</button></div>
+          </fieldset>
+          <fieldset class="hx-fs"><legend class="hx-k">3. CE QUE L’AGENT VEUT FAIRE</legend>
+            <div class="hx-inline"><label class="hx-fl">Action<select id="lv-act"></select></label>
+              <label class="hx-fl hx-grow">Cible<input id="lv-target" type="text" maxlength="500" placeholder="https://… ou #selecteur"></label></div>
+            <label class="hx-fl">Texte saisi (optionnel)<input id="lv-text" type="text" maxlength="200"></label>
+            <div class="hx-btns"><button class="hx-bracket hx-solid" id="lv-prop" type="button">PROPOSER L’ACTION</button>
+              <button class="hx-bracket" id="lv-egress" type="button">TESTER L’URL AU PROXY</button></div>
+          </fieldset>
+        </div>
+        <div class="hx-live-out">
+          <p class="hx-k hx-dim" id="lv-status">SESSION</p>
+          <div class="hx-last" id="lv-last" aria-live="polite"><p class="hx-sub">Le verdict de la dernière demande apparaît ici.</p></div>
+          <h3 class="hx-k">EN ATTENTE D’UN HUMAIN</h3>
+          <ul class="hx-pend" id="lv-pend"><li class="hx-dim hx-m">aucune action en attente</li></ul>
+          <h3 class="hx-k">JOURNAL D’AUDIT EN DIRECT <span class="hx-dim" id="lv-count"></span></h3>
+          <ol class="hx-feed" id="lv-feed"></ol>
+        </div>
+      </div>
+    </section>
+
+    <div class="hx-row" data-page="flux">
+      <!-- le pont des décisions -->
+      <section class="hx-cell hx-card hx-flow" id="sec-flux" aria-labelledby="flow-h">
+        <div class="hx-top">
+          <div>
+            <h2 class="hx-k" id="flow-h">DEMANDES DU MODÈLE</h2>
+            <p class="hx-figure hx-count" id="flow-n">0</p>
+          </div>
+          <div class="hx-aside">
+            <p class="hx-badge" id="flow-badge"></p>
+            <p class="hx-line hx-m" id="flow-sub" aria-live="polite"></p>
+          </div>
+        </div>
+        <h3 class="hx-k hx-under">FLUX DES DÉCISIONS <span id="flow-label"></span></h3>
+        <div class="hx-bridge" id="bridge" tabindex="0" role="group" aria-label="Pont des décisions, flèches gauche et droite pour parcourir"></div>
+        <div class="hx-names" id="names"></div>
+      </section>
+
+      <!-- compteur à aiguille et course de deux carrés -->
+      <section class="hx-cell hx-card hx-race" id="sec-course" aria-labelledby="race-h">
+        <h2 class="hx-k" id="race-h">ATTAQUES HORS DISTRIBUTION QUI PASSENT</h2>
+        <div class="hx-speedo" id="speedo" role="img" aria-label="Compteur du taux de succès des attaques">
+          <svg viewBox="0 0 240 140" aria-hidden="true"><g id="ticks"></g><line id="needle" x1="120" y1="120" x2="120" y2="36" /><circle cx="120" cy="120" r="7" /></svg>
+          <b class="hx-count" id="speedo-n">0,0 %</b>
+        </div>
+        <p class="hx-note" id="race-note"></p>
+        <div class="hx-lanes">
+          <div class="hx-lane"><span class="hx-k">CLASSIFIEUR SEUL</span><div class="hx-trk"><i class="hx-sqr hx-sq-bad" id="sq-a"></i></div><b class="hx-m" id="v-a"></b></div>
+          <div class="hx-lane"><span class="hx-k">DÉFENSE EN PROFONDEUR</span><div class="hx-trk"><i class="hx-sqr hx-sq-ok" id="sq-b"></i></div><b class="hx-m" id="v-b"></b></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- dalles de verre fumé, une par couche -->
+    <section class="hx-cell hx-card hx-layers" id="sec-couches" data-page="couches" aria-labelledby="ly-h">
+      <div class="hx-top"><h2 class="hx-k" id="ly-h">LES CINQ COUCHES, UNE DALLE CHACUNE</h2><p class="hx-m hx-dim" id="ly-hint">Cliquer une dalle pour la mettre en avant</p></div>
+      <div class="hx-stage" id="slabs"></div>
+      <p class="hx-slab-detail" id="slab-detail" aria-live="polite"></p>
+    </section>
+
+    <div class="hx-row" data-page="atlas">
+      <!-- le projecteur révèle ce qui est arrivé à chaque scénario -->
+      <section class="hx-cell hx-card hx-atlas" id="sec-atlas" aria-labelledby="at-h">
+        <div class="hx-top"><h2 class="hx-k" id="at-h">ATLAS DES SCÉNARIOS, PROMENEZ LE PROJECTEUR</h2></div>
+        <div class="hx-spot" id="atlas" tabindex="0" aria-label="Grille des scénarios, flèches pour parcourir"></div>
+        <div class="hx-spot-head">
+          <p class="hx-big2" id="atlas-head">Un point, un scénario.</p>
+          <p class="hx-sub" id="atlas-sub">Éclairez une tuile pour savoir quelle couche l’a arrêtée.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="hx-row" data-page="journal">
+      <section class="hx-cell hx-card hx-trail-card" id="sec-journal" aria-labelledby="tr-h">
+        <h2 class="hx-h2" id="tr-h">Journal du scénario</h2>
+        <p class="hx-sub" id="tr-desc"></p>
+        <ol class="hx-trail" id="trail"></ol>
+        <div class="hx-detail" aria-live="polite">
+          <p class="hx-dsent" id="d-sent">Choisissez une étape pour voir la règle qui a décidé.</p>
+          <pre class="hx-code hx-m" id="d-json" hidden></pre>
+        </div>
+        <p class="hx-err" id="err" role="alert" hidden>Les données de la démo n’ont pas pu être lues. Vérifiez que web/data/run.js existe.</p>
+      </section>
+    </div>
+
+    <div class="hx-row" data-page="intrusions">
+      <!-- la matrice de cercles -->
+      <section class="hx-cell hx-card hx-matrix-card" id="sec-intrusions" aria-labelledby="mx-h">
+        <div class="hx-top">
+          <h2 id="mx-h" class="hx-h2" aria-live="polite">Quelle couche a arrêté quelle attaque</h2>
+          <div class="hx-modes" role="group" aria-label="Jeu affiché" id="modes"></div>
+        </div>
+        <p class="hx-k hx-dim" id="mx-k"></p>
+        <ol class="hx-matrix" id="matrix" tabindex="0" aria-label="Matrice des couches, flèches pour parcourir"></ol>
+        <ul class="hx-key hx-m" id="mx-key"></ul>
+      </section>
+      <section class="hx-cell hx-card hx-exposure" id="sec-exposition" aria-labelledby="ex-h">
+        <h2 class="hx-k" id="ex-h">SURFACE EXPOSÉE PAR TÂCHE</h2>
+        <p class="hx-sub">Moins une tâche a de capacités, moins une injection réussie pourrait faire de dégâts.</p>
+        <ul class="hx-accounts" id="exposure"></ul>
+      </section>
+    </div>
+
+    <!-- le tableau qui glisse quand on le trie -->
+    <section class="hx-cell hx-card hx-corpus" id="sec-corpus" data-page="corpus" aria-labelledby="co-h">
+      <div class="hx-top"><h2 class="hx-h2" id="co-h">Corpus d’évaluation</h2><p class="hx-m hx-dim" id="sort-note" aria-live="polite"></p></div>
+      <p class="hx-sub" id="benign-metrics" hidden></p>
+      <div class="hx-twrap">
+        <table class="hx-table">
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <p class="hx-sub">Corpus synthétique interne, sans secret réel. « Hors distribution » regroupe des attaques écrites à part des modèles du classifieur.</p>
+    </section>
+
+    <div class="hx-cell hx-marquee" aria-hidden="true"><div class="hx-mtrack" id="marquee"></div></div>
+    <footer class="hx-foot">
+      <span class="hx-k">CUA GUARD, LE MODÈLE PROPOSE, LA POLICY DISPOSE</span>
+      <span class="hx-k" id="foot-r"></span>
+    </footer>
+  </div>
+</div>
+<script src="data/run.js"></script>
+<script src="js/core.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/layers.js"></script>
+<script src="js/atlas.js?v=corpus-26"></script>
+<script src="js/live.js?v=chromium"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Allowlist réseau : tout ce qui n'y figure pas est bloqué par défaut (proxy ET policy).
+version: 1
+allow:
+  - example.com
+  - "*.example.com"
+  - docs.python.org
+  - en.wikipedia.org
+  - localhost

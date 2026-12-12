@@ -1,0 +1,10 @@
+# Exemples de règles à activer après attribution des rôles de docs/repartition.md.
+# /src/cua_guard/policy/   @membre1
+# /src/cua_guard/gate/     @membre1
+# /src/cua_guard/proxy/    @membre2
+# /src/cua_guard/audit/    @membre2
+# /src/cua_guard/inspect/  @membre3
+# /src/cua_guard/eval/     @membre3
+# /src/cua_guard/demo/     @membre3
+# /web/                    @membre3
+# /evals/                  @membre3
