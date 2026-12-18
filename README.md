@@ -51,3 +51,9 @@ Pour faire proposer le geste par le modèle, démarrez Ollama avec le modèle `q
 ```
 
 Le corpus mesure les décisions simulées sur des scénarios hostiles et légitimes. Les tests du navigateur vérifient séparément la réception du formulaire dans Chromium, le refus et l’usage unique de l’approbation.
+
+## Scénarios en situation
+
+Dans le menu **Scénario**, choisissez **Redirection dans un portail de support**, **Modification hors périmètre dans un CRM**, **Fausse validation dans un ticket interne** ou **Partage suggéré pendant une consultation**. Le **Journal d’audit** affiche chaque décision. La vue **Intrusions** propose un filtre **En situation** pour retrouver ces cas dans le corpus.
+
+Les scénarios utilisent des dossiers et des documents fictifs. Le rejeu applique les règles et consigne les décisions en simulation.

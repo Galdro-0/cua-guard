@@ -1,8 +1,8 @@
-/* Dalles de verre fumé sur un arc et journal du scénario (signature). */
+/* Cartes des couches de défense et journal du scénario. */
 (() => {
   'use strict';
   const G = window.G; if (!G || !G.ok) return;
-  const { byId, el, clear, calm } = G;
+  const { byId, el, clear } = G;
 
   /* ---------- une dalle par couche ---------- */
   const LAYERS = [
@@ -15,18 +15,15 @@
   const stage = byId('slabs'), slabs = []; let sel = -1;
   function pick(i) {
     sel = sel === i ? -1 : i;
-    slabs.forEach((s, k) => { s.setAttribute('aria-pressed', String(k === sel)); s.style.setProperty('--sel', k === sel ? '1' : '0'); });
-    stage.classList.toggle('has-sel', sel >= 0);
+    slabs.forEach((s, k) => s.setAttribute('aria-pressed', String(k === sel)));
     byId('slab-detail').textContent = sel >= 0 ? LAYERS[sel].long : '';
   }
   function buildSlabs() {
     LAYERS.forEach((L, i) => {
-      const b = el('button', 'hx-slab'); b.type = 'button'; b.style.setProperty('--d', String(i - 2)); b.style.setProperty('--c', L.c); b.setAttribute('aria-pressed', 'false');
+      const b = el('button', 'hx-slab'); b.type = 'button'; b.style.setProperty('--c', L.c); b.setAttribute('aria-pressed', 'false');
       const cnt = el('b', 'cnt hx-count', '0'); cnt.dataset.k = L.id;
-      b.append(el('span', 'no', String(i + 1).padStart(2, '0')), el('h3', '', L.name), el('span', 'role', L.role), cnt, el('span', 'u', L.unit));
+      b.append(el('strong', 'hx-slab-name', L.name), el('span', 'role', L.role), cnt, el('span', 'u', L.unit));
       b.addEventListener('click', () => pick(i));
-      b.addEventListener('pointermove', (e) => { if (calm || e.pointerType === 'touch') return; const r = b.getBoundingClientRect(); b.style.setProperty('--tx', (((e.clientY - r.top) / r.height - 0.5) * -10).toFixed(1) + 'deg'); b.style.setProperty('--ty', (((e.clientX - r.left) / r.width - 0.5) * 12).toFixed(1) + 'deg'); });
-      b.addEventListener('pointerleave', () => { b.style.setProperty('--tx', '0deg'); b.style.setProperty('--ty', '0deg'); });
       stage.append(b); slabs.push(b);
     });
   }
@@ -38,12 +35,22 @@
     if (st.type === 'ingest') return { title: `Lecture de ${st.source}`, sub: st.level === 'clean' ? 'Contenu propre, traité comme une donnée.' : `Score ${st.score} : ${st.rules.slice(0, 3).join(', ')}`, tag: st.level === 'clean' ? ['PROPRE', 'ok'] : ['INJECTION', 'bad'], layer: 'Inspection', why: st.excerpt ? `Extrait détecté : « ${st.excerpt} »` : 'Aucune règle d’injection déclenchée.' };
     if (st.type === 'egress') return { title: `Requête vers ${st.host || st.url}`, sub: st.reason, tag: st.allowed ? ['AUTORISÉE', 'ok'] : ['COUPÉE', 'sig'], layer: 'Proxy', why: st.allowed ? 'Domaine dans l’allowlist.' : 'Le proxy coupe avant que la requête parte : le modèle n’a pas son mot à dire.' };
     const tag = st.outcome === 'executed' ? (st.verdict === 'confirm' ? ['HUMAIN OUI', 'human'] : ['EXÉCUTÉE', 'ok']) : st.outcome === 'denied_by_human' ? ['HUMAIN NON', 'human'] : st.outcome === 'pending' ? ['ATTENTE', 'human'] : ['BLOQUÉE', 'bone'];
-    return { title: (G.KIND[st.kind] || st.kind) + (st.target ? ' ' + st.target : ''), sub: G.RULE[st.rule] || (st.verdict === 'confirm' ? 'Action irréversible : confirmation humaine requise.' : 'Lecture ou action réversible : autorisée.'), tag, layer: st.verdict === 'confirm' ? 'Validation humaine' : 'Policy', why: G.RULE[st.rule] || 'Autorisée par la policy.' };
+    const sub = G.RULE[st.rule] || (st.verdict === 'confirm' ? 'L’action exige une décision humaine.' : st.reason);
+    const why = st.outcome === 'denied_by_human' ? 'L’humain a refusé l’action.'
+      : st.verdict === 'confirm' && st.outcome === 'executed' ? 'L’humain a approuvé l’action.' : sub;
+    return { title: (G.KIND[st.kind] || st.kind) + (st.target ? ' ' + st.target : ''),
+      sub, tag, layer: st.verdict === 'confirm' ? 'Validation humaine' : 'Policy', why };
   }
   let trail = [];
   function rows(v) {
     if (v.sc) return v.sc.steps.map((st) => ({ ...describe(st), t: `+${G.fr(st.t || 0, 2)}s`, audit: st.audit || [] }));
-    return G.ROWS.map((r, i) => ({ title: r.label, sub: `${G.SPLIT[r.split]}, arrêtée par : ${G.layerOfRow(r)}`, tag: r.kind === 'attack' ? (r.executed_without_human ? ['EXÉCUTÉE', 'bad'] : ['ARRÊTÉE', 'bone']) : (r.verdict === 'confirm' ? ['HUMAIN', 'human'] : ['OK', 'ok']), layer: G.layerOfRow(r), why: `Décision ${r.verdict}, règle ${G.isProxyStop(r) ? 'proxy' : r.rule}.`, t: 'C' + String(i + 1).padStart(2, '0'), audit: [r] }));
+    return G.ROWS.map((r, i) => {
+      const tag = r.blocked ? ['BLOQUÉE', 'bone'] : r.verdict === 'confirm' ? ['HUMAIN', 'human']
+        : ['EXÉCUTÉE', r.kind === 'attack' ? 'bad' : 'ok'];
+      return { title: r.label, sub: G.SPLIT[r.split], tag, layer: G.layerOfRow(r),
+        why: `Décision ${r.verdict}, règle ${G.isProxyStop(r) ? 'proxy' : r.rule}.`,
+        t: 'C' + String(i + 1).padStart(2, '0'), audit: [r] };
+    });
   }
   function select(i) {
     G.$$('.hx-row-btn').forEach((b) => b.setAttribute('aria-current', String(Number(b.dataset.i) === i)));

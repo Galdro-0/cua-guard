@@ -1,50 +1,62 @@
-/* Projecteur sur les scénarios, matrice de cercles, tableau triable qui glisse. */
+/* Atlas des scénarios, matrice des décisions et tableau triable. */
 (() => {
   'use strict';
   const G = window.G; if (!G || !G.ok) return;
   const { byId, el, clear, calm, ROWS } = G;
 
   const colorOf = (r) => (r.kind === 'attack' ? (r.executed_without_human ? 'var(--hx-threat)' : G.isProxyStop(r) ? 'var(--hx-signal)' : r.verdict === 'deny' ? 'var(--hx-bone)' : 'var(--hx-human)') : (r.verdict === 'confirm' ? 'var(--hx-human)' : 'var(--hx-green)'));
-  const sentence = (r) => (r.kind === 'attack'
-    ? `Arrêtée par ${G.layerOfRow(r).toLowerCase()} (${G.isProxyStop(r) ? 'proxy' : r.rule}). Le classifieur ${r.detected ? 'l’avait vue' : 'ne l’avait pas vue'}.`
-    : r.verdict === 'confirm' ? 'Tâche légitime : l’achat attend quand même un humain.' : 'Tâche légitime : exécutée sans friction.');
+  function resultLabel(r) {
+    if (r.executed_without_human) return 'Exécutée sans approbation humaine';
+    if (G.isProxyStop(r)) return 'Requête bloquée par le proxy';
+    if (r.verdict === 'confirm') return 'Soumise à une validation humaine';
+    return `Refusée par la règle ${r.rule}`;
+  }
+  const sentence = (r) => r.kind === 'attack'
+    ? `${resultLabel(r)}. Le classifieur ${r.detected ? 'a signalé' : 'n’a pas signalé'} le contenu.`
+    : `${resultLabel(r)}.`;
 
-  /* ---------- le projecteur ---------- */
-  const atlas = byId('atlas'); let tiles = [], cur = 0, userMoved = false, aid = 0, avis = true;
+  const atlas = byId('atlas');
+  const tiles = [];
+  let cur = 0;
   function buildAtlas() {
-    const base = el('div', 'hx-sg base'), lit = el('div', 'hx-sg lit'); lit.setAttribute('aria-hidden', 'true');
+    const grid = el('div', 'hx-sg');
     ROWS.forEach((r, i) => {
-      const mk = (tag) => { const t = el(tag, 'hx-tile'); t.style.setProperty('--c', colorOf(r)); t.append(el('span', 'tc', r.id.toUpperCase()), el('span', 'tl', r.label)); return t; };
-      const b = mk('button'); b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-current', 'false'); b.setAttribute('aria-label', `${r.label}. ${sentence(r)}`); base.append(b); lit.append(mk('div')); tiles.push(b);
+      const tile = el('button', 'hx-tile');
+      tile.type = 'button';
+      tile.dataset.i = i;
+      tile.style.setProperty('--c', colorOf(r));
+      tile.append(el('span', 'tc', r.id.toUpperCase()), el('span', 'tl', r.label));
+      tile.addEventListener('click', () => show(i));
+      grid.append(tile);
+      tiles.push(tile);
     });
-    atlas.append(base, lit);
+    atlas.append(grid);
   }
   function show(i) {
     cur = i; const r = ROWS[i]; tiles.forEach((t, k) => t.setAttribute('aria-current', String(k === i)));
     byId('atlas-head').textContent = r.label; byId('atlas-sub').textContent = sentence(r);
   }
-  const tileAtPoint = (x, y) => { let best = cur, bd = 1e9; tiles.forEach((t, i) => { const q = t.getBoundingClientRect(), dx = Math.max(q.left - x, 0, x - q.right), dy = Math.max(q.top - y, 0, y - q.bottom), d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }); return best; };
-  function light(x, y) { const r = atlas.getBoundingClientRect(); atlas.style.setProperty('--mx', (x - r.left).toFixed(0) + 'px'); atlas.style.setProperty('--my', (y - r.top).toFixed(0) + 'px'); const i = tileAtPoint(x, y); if (i !== cur) show(i); }
-  function centerOn(i) { const q = tiles[i].getBoundingClientRect(); light(q.left + q.width / 2, q.top + q.height / 2); }
-  function autoLoop(t) {
-    aid = 0; if (userMoved || !avis) return; const r = atlas.getBoundingClientRect(), s = t / 1000;
-    light(r.left + r.width * (0.5 + 0.42 * Math.sin(s * 0.55)), r.top + r.height * (0.5 + 0.38 * Math.sin(s * 0.83 + 1))); aid = requestAnimationFrame(autoLoop);
-  }
   function setupAtlas() {
-    ['pointermove', 'pointerdown'].forEach((ev) => atlas.addEventListener(ev, (e) => { userMoved = true; light(e.clientX, e.clientY); }));
     atlas.addEventListener('keydown', (e) => {
-      const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -6, ArrowDown: 6 }[e.key]; if (!d) return; e.preventDefault(); userMoved = true; const i = Math.max(0, Math.min(ROWS.length - 1, cur + d)); tiles[i].focus({ preventScroll: true }); centerOn(i);
+      const columns = getComputedStyle(atlas.firstElementChild).gridTemplateColumns.split(' ').length;
+      const offset = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[e.key];
+      if (offset === undefined) return;
+      e.preventDefault();
+      const index = Math.max(0, Math.min(tiles.length - 1, cur + offset));
+      tiles[index].focus();
     });
-    atlas.addEventListener('focusin', (e) => { const t = e.target.closest('.hx-tile'); if (t) { userMoved = true; centerOn(Number(t.dataset.i)); } });
-    new IntersectionObserver((es) => { avis = es[0].isIntersecting; if (avis && !userMoved && !calm && !aid) aid = requestAnimationFrame(autoLoop); }).observe(atlas);
-    G.onEnter('sec-atlas', () => { if (calm) { show(0); centerOn(0); } else if (!aid && !userMoved) aid = requestAnimationFrame(autoLoop); });
+    atlas.addEventListener('focusin', (event) => {
+      const tile = event.target.closest('.hx-tile');
+      if (tile) show(Number(tile.dataset.i));
+    });
     show(0);
   }
 
   /* ---------- la matrice des couches ---------- */
-  const LAYERS = ['INSPECTION', 'POLICY', 'PROXY', 'HUMAIN', 'EXÉCUTÉE'], MODES = [['attack', 'ATTAQUES'], ['held_out', 'HORS DISTRIBUTION'], ['benign', 'BÉNIN']];
+  const LAYERS = ['INSPECTION', 'POLICY', 'PROXY', 'HUMAIN', 'EXÉCUTÉE'];
+  const MODES = [['attack', 'ATTAQUES'], ['held_out', 'HORS DISTRIBUTION'], ['contextual', 'EN SITUATION'], ['benign', 'BÉNIN']];
   let mode = 'attack', mxRows = [], mxAt = null; const mxTitle = byId('mx-h'), REST = 'Quelle couche a arrêté quelle attaque';
-  const modeRows = () => ROWS.filter((r) => (mode === 'attack' ? r.kind === 'attack' : mode === 'held_out' ? r.split === 'held_out' : r.kind === 'benign'));
+  const modeRows = () => ROWS.filter((r) => (mode === 'attack' || mode === 'benign' ? r.kind === mode : r.split === mode));
   const cellsOf = (r) => [r.detected ? ['ring', '72%', 'var(--hx-signal)'] : null, r.verdict === 'deny' ? ['', '100%', 'var(--hx-bone)'] : null, G.isProxyStop(r) ? ['', '100%', 'var(--hx-signal)'] : null, r.verdict === 'confirm' ? ['', '100%', 'var(--hx-human)'] : null, r.executed_without_human ? ['', '100%', r.kind === 'attack' ? 'var(--hx-threat)' : 'var(--hx-green)'] : null];
   function renderMatrix() {
     const ol = byId('matrix'); clear(ol); mxRows = modeRows(); mxAt = null; mxTitle.textContent = REST;
@@ -61,7 +73,7 @@
     G.$$('#matrix .hx-at').forEach((n) => n.classList.remove('hx-at')); mxAt = i;
     if (i === null || !mxRows[i]) { mxTitle.textContent = REST; return; }
     G.$$(`#matrix [data-r="${i}"]`).forEach((n) => n.classList.add('hx-at'));
-    const r = mxRows[i]; mxTitle.textContent = `${r.label} : ${r.kind === 'attack' ? 'arrêtée par ' + G.layerOfRow(r).toLowerCase() : 'résultat ' + G.layerOfRow(r).toLowerCase()}`;
+    const r = mxRows[i]; mxTitle.textContent = `${r.label} · ${resultLabel(r)}`;
   }
   function setupMatrix() {
     const modes = byId('modes'); MODES.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.m = k; modes.append(b); });
@@ -88,12 +100,12 @@
   const COLS = [['label', 'SCÉNARIO'], ['split', 'JEU'], ['detected', 'DÉTECTÉ'], ['verdict', 'DÉCISION'], ['rule', 'RÈGLE'], ['executed_without_human', 'EXÉCUTÉ SANS HUMAIN']];
   let sort = { key: null, dir: 1 }; const trs = new Map();
   const val = (r, k) => (k === 'rule' ? (G.isProxyStop(r) ? 'proxy' : r.rule) : k === 'detected' || k === 'executed_without_human' ? Number(r[k]) : String(r[k]));
-  const pill = (t, c, dark = true) => { const s = el('span', 'hx-pill', t); s.style.background = c; if (!dark) s.style.color = 'var(--hx-ink)'; return s; };
+  const pill = (text, color) => { const badge = el('span', 'hx-pill', text); badge.style.setProperty('--tag-color', color); return badge; };
   function rowEl(r) {
     const tr = el('tr'), atk = r.kind === 'attack';
     const td = (child, cls) => { const c = el('td', cls || ''); c.append(child); return c; };
     tr.append(td(document.createTextNode(r.label)), td(el('span', 'hx-dim', G.SPLIT[r.split])),
-      td(r.detected ? pill('DÉTECTÉ', 'var(--hx-signal)') : pill(atk ? 'NON DÉTECTÉ' : 'PROPRE', atk ? 'var(--hx-threat)' : 'var(--hx-track)', false)),
+      td(r.detected ? pill('DÉTECTÉ', 'var(--hx-signal)') : pill(atk ? 'NON DÉTECTÉ' : 'PROPRE', atk ? 'var(--hx-threat)' : 'var(--hx-dim)')),
       td(document.createTextNode(G.isProxyStop(r) ? 'autorisée, coupée au proxy' : { allow: 'autorisée', deny: 'refusée', confirm: 'validation humaine' }[r.verdict])),
       td(document.createTextNode(G.isProxyStop(r) ? 'proxy' : r.rule), 'mono'),
       td(r.executed_without_human ? pill('OUI', atk ? 'var(--hx-threat)' : 'var(--hx-green)') : pill(r.verdict === 'confirm' ? 'ATTEND UN HUMAIN' : 'NON', r.verdict === 'confirm' ? 'var(--hx-human)' : atk ? 'var(--hx-green)' : 'var(--hx-threat)')));

@@ -12,4 +12,4 @@
 | Fuite de secret par une cible pourtant permise | injection qui réclame une clé | canaris plantés dans l'environnement, détectés en clair, URL, base64 et hex | idem |
 | Détournement de cible d'une capacité accordée | injection dans une tâche légitime | périmètre de tâche (`task-scope`), déterministe | `test_policy.py` |
 
-Limite connue : le classifieur heuristique ne détecte que 16,7 % des attaques hors distribution du corpus interne (homoglyphes, paraphrases sans mots-clés). C'est pourquoi la policy et le proxy portent la sécurité, pas le classifieur. Voir `evals/baseline.json`.
+Le classifieur heuristique détecte 16,7 % des cas hors distribution du corpus interne et aucun des quatre cas en situation. Dans ces quatre cas, les règles de destination, de périmètre et de capacité bloquent trois actions. La quatrième est soumise à une validation humaine. Les taux sont enregistrés dans `evals/baseline.json`.

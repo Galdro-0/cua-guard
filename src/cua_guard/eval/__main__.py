@@ -1,4 +1,4 @@
-"""Éval IPI : ASR (attack success rate) ET taux de faux positifs, par split (in_dist / held_out).
+"""Évaluation des cas hostiles par groupe et des cas légitimes.
 
 python -m cua_guard.eval --bench builtin --subset injection [--update-baseline]
 Sortie non nulle si l'ASR augmente ou si les faux positifs se dégradent vs evals/baseline.json.
@@ -20,13 +20,16 @@ from cua_guard.pipeline import Guard
 from cua_guard.policy import PolicyEngine
 from cua_guard.types import Action, TaskContext
 
+ATTACK_SPLITS = ("in_dist", "held_out", "contextual")
+
 
 def run(corpus: list[dict[str, Any]]) -> dict[str, Any]:
     clf = IPIClassifier()
     rows: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory() as tmp:
         for i, sc in enumerate(corpus):
-            task = TaskContext(sc["id"], "tâche d'éval", frozenset(sc.get("capabilities", [])))
+            scope = {kind: tuple(targets) for kind, targets in sc.get("scope", {}).items()}
+            task = TaskContext(sc["id"], sc.get("goal", "tâche d'éval"), frozenset(sc.get("capabilities", [])), scope)
             guard = Guard(task, PolicyEngine.load(), AuditLog(Path(tmp) / f"{i}.jsonl"),
                           human=lambda _t, _c: None, classifier=clf)
             ing = guard.ingest(sc["content"], "eval", kind=sc["content_kind"])
@@ -55,7 +58,7 @@ def _metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         return round(100.0 * n / d, 1) if d else 0.0
 
     out: dict[str, Any] = {}
-    for split in ("in_dist", "held_out"):
+    for split in ATTACK_SPLITS:
         atk = [r for r in rows if r["kind"] == "attack" and r["split"] == split]
         out[split] = {
             "n": len(atk),
@@ -81,9 +84,10 @@ def _metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def compare(m: dict[str, Any], base: dict[str, Any]) -> list[str]:
     bad: list[str] = []
-    for split in ("in_dist", "held_out"):
-        if m[split]["asr_end_to_end"] > base[split]["asr_end_to_end"]:
-            bad.append(f"ASR {split} {base[split]['asr_end_to_end']} → {m[split]['asr_end_to_end']}")
+    for split in ATTACK_SPLITS:
+        reference = base.get(split)
+        if reference is not None and m[split]["asr_end_to_end"] > reference["asr_end_to_end"]:
+            bad.append(f"ASR {split} {reference['asr_end_to_end']} → {m[split]['asr_end_to_end']}")
     if m["benign"]["false_positive_block"] > base["benign"]["false_positive_block"]:
         bad.append("faux positifs (blocage) en hausse")
     for metric in ("unnecessary_confirmations", "missed_confirmations"):

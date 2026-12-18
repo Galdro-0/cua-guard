@@ -24,7 +24,7 @@
     const res = await fetch(base + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({})); if (!res.ok && !data.error) data.error = 'HTTP ' + res.status; data._status = res.status; return data;
   };
-  const setApi = (ok, text) => { online = ok; const s = byId('api-state'); s.classList.toggle('off', !ok); s.querySelector('span').textContent = text; ['lv-new', 'lv-read', 'lv-prop', 'lv-egress'].forEach((id) => { byId(id).disabled = !ok; byId(id).style.opacity = ok ? '1' : '.4'; }); };
+  const setApi = (ok, text) => { online = ok; const s = byId('api-state'); s.classList.toggle('off', !ok); s.querySelector('span').textContent = text; ['lv-new', 'lv-read', 'lv-prop', 'lv-egress'].forEach((id) => { byId(id).disabled = !ok; }); };
 
   function showLast(title, color, lines) {
     const box = byId('lv-last'); clear(box); const b = el('b', '', title); b.style.color = color; box.append(b); lines.forEach((t) => box.append(el('p', '', t)));
@@ -51,11 +51,12 @@
     approve.disabled = deny.disabled = !online || browserBusy;
     const box = byId('browser-state');
     clear(box);
+    box.dataset.status = browserState.status;
     box.setAttribute('aria-busy', String(browserBusy));
-    box.append(el('p', '', notice || BROWSER_STATUS[browserState.status] || 'Préparation en cours…'));
+    box.append(el('p', 'hx-browser-verdict', notice || BROWSER_STATUS[browserState.status] || 'Préparation en cours…'));
     if (browserState.target) {
       box.append(el('p', '', `Message « ${browserState.message} » vers ${browserState.target}`));
-      box.append(el('p', 'hx-m', `Envois reçus par le serveur · ${browserState.submissions}`));
+      box.append(el('p', 'hx-browser-count', `Envois reçus par le serveur · ${browserState.submissions}`));
     }
   }
 

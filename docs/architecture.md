@@ -12,7 +12,7 @@ Flux : contenu externe → **inspect** (scan + spotlighting) → le modèle prop
 | `pipeline.py` | `Guard` : orchestre les couches et applique la contamination (taint). | |
 | `browser_demo.py` | Démo Chromium avec session isolée, formulaire fixe et réception locale unique après validation. | |
 | `eval/`, `demo/` | Mesure ASR + faux positifs ; scénarios rejouables qui alimentent `web/`. | |
-| `web/` | Console de défense (console sombre), lit `web/data/run.js`. | |
+| `web/` | Console de supervision, lit `web/data/run.js`. | |
 
 Décisions clés
 - Le modèle propose, la policy dispose : aucune règle n'est codée en dur dans le Python.

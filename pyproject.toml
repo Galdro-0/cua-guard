@@ -20,7 +20,7 @@ where = ["src"]
 cua_guard = ["policy/*.yaml"]
 
 [tool.setuptools.data-files]
-"share/cua-guard/web" = ["web/index.html", "web/guard.css"]
+"share/cua-guard/web" = ["web/index.html", "web/guard.css", "web/logo.png"]
 "share/cua-guard/web/js" = ["web/js/*.js"]
 "share/cua-guard/web/data" = ["web/data/run.js", "web/data/run.json"]
 "share/cua-guard/demo/scenarios" = ["demo/scenarios/*.yaml"]

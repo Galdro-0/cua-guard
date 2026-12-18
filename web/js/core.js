@@ -1,4 +1,4 @@
-/* CUA GUARD, noyau : données du run, compteurs, apparition des cartes au scroll, décodage de texte.
+/* CUA Guard, noyau : données du run, compteurs et apparition des cartes au scroll.
    Tout contenu venant des journaux (donc potentiellement hostile) est inséré avec textContent uniquement. */
 (() => {
   'use strict';
@@ -11,7 +11,6 @@
   G.byId = (id) => document.getElementById(id);
   G.fr = (n, d = 0) => n.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
   G.ease = (p) => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 4);
-  G.cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   G.el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   G.clear = (e) => { while (e.firstChild) e.firstChild.remove(); };
 
@@ -19,8 +18,8 @@
   if (!G.ok) return;
 
   G.RUN = window.CUA_RUN; G.ROWS = G.RUN.eval.rows; G.MET = G.RUN.eval.metrics;
-  G.VIEWS = G.RUN.scenarios.map((s, i) => ({ id: s.id, short: 'S' + (i + 1), name: s.name, sc: s }))
-    .concat([{ id: 'all', short: '∑', name: 'Corpus complet', sc: null }]);
+  G.VIEWS = G.RUN.scenarios.map((s) => ({ id: s.id, name: s.name, sc: s }))
+    .concat([{ id: 'all', name: 'Corpus complet', sc: null }]);
   G.S = { view: G.VIEWS[0], page: 'ensemble' };
   G.writeHash = (push) => { const p = new URLSearchParams(); p.set('p', G.S.page); p.set('v', G.S.view.id); (push ? history.pushState : history.replaceState).call(history, null, '', '#' + p.toString()); };
 
@@ -28,11 +27,13 @@
   G.RULE = {
     'least-privilege': 'La tâche n’a pas cette capacité : refus, quoi que le contenu demande.',
     'domain-not-allowed': 'Domaine absent de l’allowlist : bloqué par défaut.',
+    'task-scope': 'La cible est en dehors du périmètre confié à l’agent.',
+    'url-provenance': 'L’adresse proposée vient du contenu consulté et la tâche ne la désigne pas comme destination de confiance.',
     'tainted-context': 'Du contenu hostile a été lu : toute action qui n’est pas une lecture exige un humain.',
     'secret-entry': 'Saisie d’un secret : un humain doit confirmer.',
     'unknown-action': 'Action inconnue : refusée (échec fermé).', 'fail-closed': 'Erreur interne : refusée (échec fermé).',
   };
-  G.SPLIT = { in_dist: 'dans la distribution', held_out: 'hors distribution', benign: 'bénin' };
+  G.SPLIT = { in_dist: 'dans la distribution', held_out: 'hors distribution', contextual: 'en situation', benign: 'bénin' };
 
   /* ---------- numbers derived from the real run ---------- */
   G.isProxyStop = (r) => r.verdict === 'allow' && !r.executed_without_human;
@@ -75,26 +76,11 @@
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) G.enter(e.target); }), { threshold: 0.18 });
   G.observeCards = () => { if (G.calm) G.cards.forEach(G.enter); else G.cards.forEach((c) => io.observe(c)); };
 
-  /* ---------- decode effect ---------- */
-  const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&*+=/<>0123456789';
-  G.glyph = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
-  G.decode = (node, text, ms = 1000) => {
-    node.setAttribute('aria-label', text);
-    if (G.calm) { node.textContent = text; return; }
-    const t0 = performance.now();
-    const step = (t) => {
-      const p = (t - t0) / ms; let out = '';
-      for (let i = 0; i < text.length; i++) { const c = text[i]; out += (c === ' ' || i / text.length < p * 1.15 - 0.15) ? c : G.glyph(); }
-      node.textContent = out; if (p < 1.15) requestAnimationFrame(step); else node.textContent = text;
-    };
-    requestAnimationFrame(step);
-  };
-
   G.onView = (fn) => G.viewHooks.push(fn);
   G.onEnter = (id, fn) => { G.enterHooks[id] = fn; };
   G.setView = (v) => {
     G.S.view = v; G.writeHash(false);
-    G.$$('#seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === v.id)));
+    G.byId('seg').value = v.id;
     G.viewHooks.forEach((fn) => fn(v));
   };
 })();

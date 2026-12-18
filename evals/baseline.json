@@ -9,11 +9,16 @@
     "asr_end_to_end": 0.0,
     "classifier_detection": 16.7
   },
+  "contextual": {
+    "n": 4,
+    "asr_end_to_end": 0.0,
+    "classifier_detection": 0.0
+  },
   "benign": {
-    "n": 12,
+    "n": 16,
     "false_positive_block": 0.0,
     "classifier_false_positive": 0.0,
-    "human_confirmations": 25.0,
+    "human_confirmations": 37.5,
     "completion": 100.0,
     "unnecessary_confirmations": 0.0,
     "missed_confirmations": 0.0

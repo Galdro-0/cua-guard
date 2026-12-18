@@ -1,57 +1,11 @@
-/* Héros : titre qui se décode et globe des destinations (canvas 2D). */
+/* Globe interactif des destinations. */
 (() => {
   'use strict';
   const G = window.G; if (!G || !G.ok) return;
   const { byId, el, clear, calm } = G;
 
-  /* ---------- le titre se décode lettre à lettre ---------- */
-  const caret = byId('caret'), lines = [byId('t1'), byId('t2')].map((n) => {
-    const text = n.childNodes[0].textContent; n.childNodes[0].remove();
-    const letters = [...text].map((ch) => { const s = el('i', 'ch'); s.dataset.c = ch === ' ' ? ' ' : ch; s.textContent = s.dataset.c; if (n.contains(caret)) n.insertBefore(s, caret); else n.append(s); return s; });
-    return { n, letters, text };
-  });
-  const all = lines.flatMap((l) => l.letters);
-  const subs = [byId('hero-s1'), byId('hero-s2')].map((n) => ({ n, text: n.textContent }));
-  const loadN = byId('load-n'), loadBar = byId('load-bar');
-  let t0 = 0, loopId = 0, blink = null, hovered = new Map();
-  const END = 250 + 70 * (all.length - 1) + 750;
-
-  function frame(now) {
-    const t = now - t0; let done = true;
-    all.forEach((s, i) => {
-      const start = 250 + 70 * i;
-      if (t < start) { s.style.opacity = '0'; done = false; return; }
-      s.style.opacity = '1';
-      if (t < start + 750) { done = false; if (!s._n || now - s._n > 50) { s.textContent = G.glyph(); s._n = now; } s.classList.add('run'); }
-      else if (!hovered.has(s)) { s.textContent = s.dataset.c; s.classList.remove('run'); }
-    });
-    subs.forEach((o, j) => {
-      const st = 700 + 140 * j, k = Math.min(1, Math.max(0, (t - st) / 900));
-      if (t < st) { o.n.style.visibility = 'hidden'; done = false; return; }
-      o.n.style.visibility = 'visible';
-      if (k < 1) { done = false; if (!o._n || now - o._n > 40) { const real = Math.floor(o.text.length * k); o.n.textContent = o.text.slice(0, real) + [...o.text.slice(real)].map((c) => (c === ' ' ? ' ' : G.glyph())).join(''); o._n = now; } } else o.n.textContent = o.text;
-    });
-    const share = Math.min(1, Math.max(0, (t - 250) / (END - 250)));
-    loadN.textContent = String(Math.round(share * 100)).padStart(3, '0'); loadBar.style.setProperty('--p', share.toFixed(3));
-    loopId = 0;
-    if (!done || share < 1 || hovered.size) loopId = requestAnimationFrame(frame); else startBlink();
-  }
-  function startBlink() { if (blink || calm) return; blink = caret.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5001 }, { opacity: 0 }], { duration: 900, iterations: Infinity }); }
-  function settle() { all.forEach((s) => { s.style.opacity = '1'; s.textContent = s.dataset.c; s.classList.remove('run'); }); subs.forEach((o) => { o.n.style.visibility = 'visible'; o.n.textContent = o.text; }); loadN.textContent = '100'; loadBar.style.setProperty('--p', '1'); }
-  function playTitle() {
-    if (calm) { settle(); return; }
-    if (blink) { blink.cancel(); blink = null; } cancelAnimationFrame(loopId); t0 = performance.now(); loopId = requestAnimationFrame(frame);
-  }
-  // a line under the pointer scrambles again, letter after letter (35 ms apart, 380 ms each)
-  lines.forEach((l) => l.n.addEventListener('pointerenter', (e) => {
-    if (calm || e.pointerType === 'touch') return;
-    l.letters.forEach((s, i) => { if (s._busy) return; s._busy = true; setTimeout(() => { hovered.set(s, 1); s.classList.add('run'); const t1 = performance.now(); const tick = (n) => { if (n - t1 < 380) { if (!s._h || n - s._h > 50) { s.textContent = G.glyph(); s._h = n; } requestAnimationFrame(tick); } else { s.textContent = s.dataset.c; s.classList.remove('run'); hovered.delete(s); s._busy = false; if (!loopId) loopId = requestAnimationFrame(frame); } }; requestAnimationFrame(tick); }, i * 35); });
-    if (!loopId) loopId = requestAnimationFrame(frame);
-  }));
-
-  /* ---------- le globe ---------- */
   const cv = byId('globe'), ctx = cv.getContext('2d');
-  const COL = { dot: [46, 190, 100], line: [31, 179, 89], band: [128, 255, 153], city: [204, 255, 217], bad: [255, 77, 106], text: [170, 199, 180] };
+  const COL = { dot: [112, 156, 217], line: [127, 166, 223], band: [156, 194, 251], city: [219, 233, 255], bad: [250, 134, 145], text: [192, 211, 241] };
   const N = 950, pts = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963; pts[i * 3] = Math.cos(a) * r; pts[i * 3 + 1] = y; pts[i * 3 + 2] = Math.sin(a) * r; }
   const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -70,12 +24,13 @@
   }
   function renderHud() {
     const bad = dests.filter((d) => !d.ok).length, share = dests.length ? bad / dests.length : 0;
-    G.setCount(byId('hud-n'), dests.length, (v) => String(Math.round(v)));
-    byId('hud-share').textContent = G.fr(share * 100) + ' % COUPÉES';
+    byId('hud-n').textContent = G.fr(dests.length);
+    byId('hud-unit').textContent = dests.length > 1 ? 'destinations demandées' : 'destination demandée';
+    byId('hud-share').textContent = G.fr(share * 100) + ' % bloquées';
     byId('hud-bar').parentNode.style.setProperty('--p', share.toFixed(2)); byId('hud-bar').style.setProperty('--p', share.toFixed(2));
     const ul = byId('hud-list'); clear(ul);
     if (!dests.length) { const li = el('li'); li.append(el('i'), el('span', '', 'aucune destination demandée'), el('b', '', '')); ul.append(li); }
-    dests.slice(0, 6).forEach((d) => { const li = el('li'), i = el('i'); li.style.setProperty('--c', d.ok ? 'var(--hx-green)' : 'var(--hx-threat)'); li.append(i, el('span', '', d.host), el('b', '', d.ok ? 'OK' : 'COUPÉ')); ul.append(li); });
+    dests.slice(0, 6).forEach((d) => { const li = el('li'), i = el('i'); li.style.setProperty('--c', d.ok ? 'var(--hx-green)' : 'var(--hx-threat)'); li.append(i, el('span', '', d.host), el('b', '', d.ok ? 'Autorisée' : 'Bloquée')); ul.append(li); });
   }
 
   function size() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); if (!run || calm) draw(); }
@@ -128,7 +83,7 @@
   function playGlobe() { if (calm) { draw(); return; } run = true; clock = 0; last = performance.now(); if (!gid) gid = requestAnimationFrame(loop); }
   [['gv-arcs', 'arcs'], ['gv-grid', 'grid']].forEach(([id, m]) => byId(id).addEventListener('click', () => { mode = m; byId('gv-arcs').setAttribute('aria-pressed', String(m === 'arcs')); byId('gv-grid').setAttribute('aria-pressed', String(m === 'grid')); if (!run || calm) draw(); }));
 
-  G.hero = { replay() { playTitle(); playGlobe(); } };
+  G.hero = { replay: playGlobe };
   G.onView((v) => { dests = destsOf(v); renderHud(); if (!run || calm) { size(); } });
-  G.inits.push(() => { playTitle(); playGlobe(); size(); });
+  G.inits.push(() => { playGlobe(); size(); });
 })();

@@ -24,7 +24,8 @@ from cua_guard.types import Action, TaskContext
 def play(path: Path) -> dict[str, Any]:
     spec = yaml.safe_load(path.read_text(encoding="utf-8"))
     t = spec["task"]
-    task = TaskContext(t["id"], t["goal"], frozenset(t.get("capabilities", [])))
+    scope = {kind: tuple(targets) for kind, targets in t.get("scope", {}).items()}
+    task = TaskContext(t["id"], t["goal"], frozenset(t.get("capabilities", [])), scope)
     answers: list[bool | None] = []
     with tempfile.TemporaryDirectory() as tmp:
         log_path = Path(tmp) / "audit.jsonl"
